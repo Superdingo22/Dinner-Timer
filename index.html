@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b10" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Dexter's and Lily's dinner timer</title>
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --card: #141422;
+      --text: #f5f5ff;
+      --muted: rgba(245,245,255,.75);
+      --danger: #ff3b30;
+      --ok: #34c759;
+      --accent: #5ac8fa;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: -apple-system, system-ui, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(90,200,250,.22), transparent 60%),
+                  radial-gradient(900px 500px at 20% 110%, rgba(52,199,89,.16), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    .safe {
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+      min-height: 100vh;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    header{
+      padding: 10px 2px 2px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    h1{font-size:18px; margin:0; letter-spacing:.2px; line-height:1.15;}
+    .sub{font-size:12px; color:var(--muted); margin-top:4px;}
+    .pillrow{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+    .pill{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pill:active{transform: scale(.98)}
+    .grid{display:grid; grid-template-columns:1fr; gap:12px;}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardInner{padding:14px;}
+    .whoRow{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+    .who{
+      font-size:16px; font-weight:700; margin:0;
+      display:flex; align-items:center; gap:10px;
+    }
+    .dot{width:10px; height:10px; border-radius:50%;}
+    .time{
+      font-variant-numeric: tabular-nums;
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: .6px;
+      margin: 10px 0 6px;
+      text-align:center;
+    }
+    .status{text-align:center; font-size: 13px; color: var(--muted); margin-bottom: 10px;}
+    .btnRow{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;}
+    button{
+      border:0;
+      border-radius: 18px;
+      padding: 14px 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor:pointer;
+      background: rgba(255,255,255,.1);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active{transform: scale(.98)}
+    .primary{background: rgba(90,200,250,.24); border: 1px solid rgba(90,200,250,.35);}
+    .danger{background: rgba(255,59,48,.22); border: 1px solid rgba(255,59,48,.35);}
+    .ok{background: rgba(52,199,89,.22); border: 1px solid rgba(52,199,89,.35);}
+
+    /* BIG Start Both */
+    .bigStart{
+      width:100%;
+      padding: 16px 14px;
+      border-radius: 22px;
+      font-size: 18px;
+      font-weight: 800;
+      background: rgba(52,199,89,.20);
+      border: 1px solid rgba(52,199,89,.35);
+      box-shadow: var(--shadow);
+    }
+
+    .small{
+      font-size:12px; color:var(--muted);
+      background: rgba(0,0,0,.18);
+      border-top: 1px solid rgba(255,255,255,.10);
+      padding: 10px 14px;
+      line-height:1.35;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+    .input{
+      display:flex; gap:10px; align-items:center;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    input[type="number"]{
+      width: 92px;
+      font-size: 16px;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.25);
+      color: var(--text);
+      outline: none;
+    }
+    .toggle{
+      display:flex; align-items:center; gap:10px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .toggle input{transform: scale(1.2)}
+    .alarmOverlay{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.65);
+      display:none;
+      align-items:center; justify-content:center;
+      padding: 22px;
+      z-index:9999;
+    }
+    .alarmBox{
+      width:min(520px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 28px;
+      box-shadow: 0 25px 80px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .alarmTop{padding: 18px 16px 10px; text-align:center;}
+    .alarmTop h2{margin:0; font-size: 22px;}
+    .alarmTop p{margin:8px 0 0; color:var(--muted)}
+    .alarmActions{padding: 14px 16px 18px; display:grid; gap:10px;}
+    .full{width:100%;}
+    .disabled{opacity:.55; pointer-events:none; filter: grayscale(.2);}
+    @media (min-width: 520px){
+      h1{font-size:20px}
+      .grid{grid-template-columns:1fr 1fr;}
+      .time{font-size: 58px;}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="safe">
+    <header>
+      <div>
+        <h1>Dexter’s & Lily’s Dinner Timer</h1>
+        <div class="sub">Two independent 30-minute timers + Start Both + 5-min warning + Parent Lock.</div>
+      </div>
+      <div class="pillrow">
+        <button class="pill" id="btnInstall" style="display:none;">Install</button>
+        <button class="pill" id="btnNotify">Enable alerts</button>
+      </div>
+    </header>
+
+    <!-- SETTINGS / START BOTH -->
+    <div class="card">
+      <div class="cardInner" style="display:grid; gap:12px;">
+        <button class="bigStart" id="btnStartBoth">Start both</button>
+
+        <div class="row">
+          <div class="input" id="minutesWrap">
+            <label for="minutes" style="font-size:13px; color:var(--muted);">Dinner time</label>
+            <input id="minutes" type="number" min="1" max="120" step="1" value="30" />
+            <span style="color:var(--muted); font-size:13px;">minutes</span>
+          </div>
+
+          <div class="toggle" id="lockWrap">
+            <input id="parentLock" type="checkbox" />
+            <label for="parentLock" style="font-size:13px; color:var(--muted);">Parent Lock</label>
+          </div>
+
+          <button class="pill" id="btnResetBoth">Reset both</button>
+        </div>
+      </div>
+      <div class="small">
+        Parent Lock stops resets + changing minutes (kids can still Start/Pause). 5-minute warning gives one beep + “5 minutes left”.
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LILY -->
+      <section class="card" id="cardLily">
+        <div class="cardInner">
+          <div class="whoRow">
+            <h2 class="who"><span class="dot" style="background:var(--accent)"></span> Lily</h2>
+            <div style="color:var(--muted); font-size:13px;" id="nextLily">Ready</div>
+          </div>
+          <div class="time" id="timeLily">30:00</div>
+          <div class="status" id="statusLily">Not started</div>
+          <div class="btnRow">
+            <button class="primary" id="startLily">Start</button>
+            <button id="pauseLily">Pause</button>
+            <button class="danger" id="resetLily">Reset</button>
+          </div>
+        </div>
+        <div class="small">
+          Warning at 5:00 remaining. Alarm at 0:00.
+        </div>
+      </section>
+
+      <!-- DEXTER -->
+      <section class="card" id="cardDexter">
+        <div class="cardInner">
+          <div class="whoRow">
+            <h2 class="who"><span class="dot" style="background:var(--ok)"></span> Dexter</h2>
+            <div style="color:var(--muted); font-size:13px;" id="nextDexter">Ready</div>
+          </div>
+          <div class="time" id="timeDexter">30:00</div>
+          <div class="status" id="statusDexter">Not started</div>
+          <div class="btnRow">
+            <button class="primary" id="startDexter">Start</button>
+            <button id="pauseDexter">Pause</button>
+            <button class="danger" id="resetDexter">Reset</button>
+          </div>
+        </div>
+        <div class="small">
+          Warning at 5:00 remaining. Alarm at 0:00.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Alarm overlay -->
+  <div class="alarmOverlay" id="alarmOverlay" role="dialog" aria-modal="true">
+    <div class="alarmBox">
+      <div class="alarmTop">
+        <h2 id="alarmTitle">Timer over</h2>
+        <p id="alarmSub">Time’s up.</p>
+      </div>
+      <div class="alarmActions">
+        <button class="ok full" id="stopAlarm">Stop alarm</button>
+        <button class="pill full" id="snooze1">Snooze 1 min</button>
+      </div>
+      <div class="small">
+        iPhone note: if the app was fully closed, web apps can’t reliably play sound in the background. This alarm is guaranteed when the app is active.
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // --- PWA install prompt (Android/desktop; iOS uses Share > Add to Home Screen) ---
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    $('btnInstall').style.display = 'inline-block';
+  });
+  $('btnInstall').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    $('btnInstall').style.display = 'none';
+  });
+
+  // --- Register service worker ---
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+
+  // --- Notifications permission ---
+  $('btnNotify').addEventListener('click', async () => {
+    try {
+      if (!('Notification' in window)) return alert('Notifications not supported on this device/browser.');
+      const perm = await Notification.requestPermission();
+      alert(perm === 'granted' ? 'Alerts enabled ✅' : 'Alerts not enabled.');
+    } catch {
+      alert('Could not enable alerts on this device.');
+    }
+  });
+
+  // --- Audio (tone + short beep) ---
+  let audioCtx = null;
+  let alarmInterval = null;
+
+  function ensureAudioCtx() {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    // iOS sometimes needs resume after a gesture
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    return audioCtx;
+  }
+
+  function beepOnce(freq=880, ms=180, gain=0.07) {
+    try {
+      const ctx = ensureAudioCtx();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      setTimeout(() => { try { o.stop(); } catch {} }, ms);
+    } catch {}
+  }
+
+  function startAlarmTone() {
+    stopAlarmTone();
+    beepOnce(880, 220, 0.08);
+    alarmInterval = setInterval(() => beepOnce(880, 220, 0.08), 650);
+  }
+
+  function stopAlarmTone() {
+    if (alarmInterval) clearInterval(alarmInterval);
+    alarmInterval = null;
+  }
+
+  function speak(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      u.pitch = 1.0;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  async function notify(title, body) {
+    try {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+      if (navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.controller.postMessage({ type:'notify', title, body });
+      } else {
+        new Notification(title, { body });
+      }
+    } catch {}
+  }
+
+  // --- State / persistence ---
+  const LS_KEY = 'dinnerTimers_v2';
+
+  const state = {
+    minutes: 30,
+    parentLock: false,
+    lily:   { running:false, endAt:null, remainingMs: 30*60*1000, finished:false, warned5:false },
+    dexter: { running:false, endAt:null, remainingMs: 30*60*1000, finished:false, warned5:false }
+  };
+
+  function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  function load() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (s && typeof s === 'object') Object.assign(state, s);
+      // Backward compat if warned5 missing
+      state.lily.warned5 ??= false;
+      state.dexter.warned5 ??= false;
+      state.parentLock ??= false;
+    } catch {}
+  }
+
+  function clampMinutes(v){
+    v = Math.round(Number(v));
+    if (!Number.isFinite(v)) v = 30;
+    return Math.min(120, Math.max(1, v));
+  }
+
+  function fmt(ms) {
+    ms = Math.max(0, ms);
+    const total = Math.floor(ms/1000);
+    const m = Math.floor(total/60);
+    const s = total % 60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function computeRemaining(timer) {
+    if (timer.running && timer.endAt) return timer.endAt - Date.now();
+    return timer.remainingMs;
+  }
+
+  function setDefaultsFromMinutes() {
+    const ms = state.minutes * 60 * 1000;
+    if (!state.lily.running && !state.lily.finished) state.lily.remainingMs = ms;
+    if (!state.dexter.running && !state.dexter.finished) state.dexter.remainingMs = ms;
+  }
+
+  // --- Parent lock UI gating ---
+  function applyLockUI() {
+    $('parentLock').checked = !!state.parentLock;
+
+    // Lock minutes input + reset buttons
+    $('minutes').disabled = !!state.parentLock;
+    $('btnResetBoth').classList.toggle('disabled', !!state.parentLock);
+    $('resetLily').classList.toggle('disabled', !!state.parentLock);
+    $('resetDexter').classList.toggle('disabled', !!state.parentLock);
+
+    // Cosmetic: dim the wrap areas
+    $('minutesWrap').classList.toggle('disabled', !!state.parentLock);
+  }
+
+  $('parentLock').addEventListener('change', (e) => {
+    state.parentLock = !!e.target.checked;
+    save();
+    applyLockUI();
+  });
+
+  // --- Alarm overlay ---
+  let lastAlarmPerson = null;
+
+  function showAlarm(personName) {
+    $('alarmTitle').textContent = `${personName} dinner timer over`;
+    $('alarmSub').textContent = `Time’s up — dinner finished.`;
+    $('alarmOverlay').style.display = 'flex';
+    try { if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]); } catch {}
+    startAlarmTone();
+    speak(`${personName} dinner timer over`);
+  }
+
+  function hideAlarm() {
+    $('alarmOverlay').style.display = 'none';
+    stopAlarmTone();
+  }
+
+  $('stopAlarm').addEventListener('click', hideAlarm);
+  $('snooze1').addEventListener('click', () => {
+    hideAlarm();
+    if (lastAlarmPerson) startTimer(lastAlarmPerson.toLowerCase(), 1);
+  });
+
+  // --- Controls ---
+  function startTimer(which, minutesOverride=null) {
+    const t = state[which];
+    const minutesToUse = minutesOverride !== null ? clampMinutes(minutesOverride) : state.minutes;
+
+    // Any start counts as an interaction: try to unlock audio on iOS
+    ensureAudioCtx();
+
+    if (!t.running) {
+      if (!t.endAt) t.remainingMs = (t.finished ? (minutesToUse * 60 * 1000) : t.remainingMs);
+      if (t.finished) t.remainingMs = minutesToUse * 60 * 1000;
+
+      t.finished = false;
+      t.warned5 = false;
+      t.running = true;
+      t.endAt = Date.now() + t.remainingMs;
+    }
+
+    save(); render();
+  }
+
+  function pauseTimer(which) {
+    const t = state[which];
+    if (!t.running) return;
+    t.remainingMs = Math.max(0, t.endAt - Date.now());
+    t.running = false;
+    t.endAt = null;
+    save(); render();
+  }
+
+  function resetTimer(which) {
+    if (state.parentLock) return;
+    const t = state[which];
+    t.running = false;
+    t.endAt = null;
+    t.finished = false;
+    t.warned5 = false;
+    t.remainingMs = state.minutes * 60 * 1000;
+    save(); render();
+  }
+
+  function resetBoth() {
+    if (state.parentLock) return;
+    resetTimer('lily');
+    resetTimer('dexter');
+  }
+
+  function startBoth() {
+    // Start each only if not already running
+    if (!state.lily.running) startTimer('lily');
+    if (!state.dexter.running) startTimer('dexter');
+  }
+
+  $('startLily').addEventListener('click', () => startTimer('lily'));
+  $('pauseLily').addEventListener('click', () => pauseTimer('lily'));
+  $('resetLily').addEventListener('click', () => resetTimer('lily'));
+
+  $('startDexter').addEventListener('click', () => startTimer('dexter'));
+  $('pauseDexter').addEventListener('click', () => pauseTimer('dexter'));
+  $('resetDexter').addEventListener('click', () => resetTimer('dexter'));
+
+  $('btnResetBoth').addEventListener('click', resetBoth);
+  $('btnStartBoth').addEventListener('click', startBoth);
+
+  $('minutes').addEventListener('change', (e) => {
+    if (state.parentLock) {
+      e.target.value = state.minutes;
+      return;
+    }
+    state.minutes = clampMinutes(e.target.value);
+    e.target.value = state.minutes;
+    setDefaultsFromMinutes();
+    save();
+    render();
+  });
+
+  // --- 5-minute warning + finish tick ---
+  function handle5MinWarning(which, label) {
+    const t = state[which];
+    if (!t.running || t.finished) return;
+
+    const rem = computeRemaining(t);
+    const fiveMinMs = 5 * 60 * 1000;
+
+    // Trigger once when crossing below (or at) 5:00
+    if (!t.warned5 && rem <= fiveMinMs && rem > 0) {
+      t.warned5 = true;
+      // one short beep + voice + optional notification
+      beepOnce(660, 160, 0.07);
+      speak(`${label}, five minutes left`);
+      notify('5 minutes left', `${label} has 5 minutes left.`);
+      save();
+    }
+  }
+
+  function tick(which, label) {
+    const t = state[which];
+    const rem = computeRemaining(t);
+
+    handle5MinWarning(which, label);
+
+    if (t.running && rem <= 0 && !t.finished) {
+      t.running = false;
+      t.finished = true;
+      t.endAt = null;
+      t.remainingMs = 0;
+      lastAlarmPerson = label;
+
+      showAlarm(label);
+      notify('Dinner timer over', `${label} dinner timer over`);
+
+      save();
+    }
+  }
+
+  function renderCard(which, label) {
+    const t = state[which];
+    const rem = computeRemaining(t);
+
+    const timeEl = which === 'lily' ? $('timeLily') : $('timeDexter');
+    const statusEl = which === 'lily' ? $('statusLily') : $('statusDexter');
+    const nextEl = which === 'lily' ? $('nextLily') : $('nextDexter');
+
+    timeEl.textContent = fmt(rem);
+
+    if (t.finished) {
+      statusEl.textContent = 'Finished';
+      nextEl.textContent = 'Time’s up';
+    } else if (t.running) {
+      statusEl.textContent = (t.warned5 ? 'Running… (5 min left soon)' : 'Running…');
+      nextEl.textContent = t.warned5 ? '5-min warning sent' : 'Ends soon';
+    } else if (t.endAt) {
+      statusEl.textContent = 'Paused';
+      nextEl.textContent = 'Paused';
+    } else {
+      statusEl.textContent = 'Not started';
+      nextEl.textContent = 'Ready';
+    }
+  }
+
+  function render() {
+    $('minutes').value = state.minutes;
+    renderCard('lily','Lily');
+    renderCard('dexter','Dexter');
+    applyLockUI();
+  }
+
+  // Reconcile on return
+  function reconcileFromTime() {
+    ['lily','dexter'].forEach(k => {
+      const t = state[k];
+      if (t.running && t.endAt) {
+        const rem = t.endAt - Date.now();
+        if (rem <= 0) {
+          t.running = false;
+          t.finished = true;
+          t.endAt = null;
+          t.remainingMs = 0;
+        } else {
+          t.remainingMs = rem;
+        }
+      }
+    });
+    save();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      reconcileFromTime();
+      render();
+    }
+  });
+
+  // Boot
+  load();
+  state.minutes = clampMinutes(state.minutes);
+  setDefaultsFromMinutes();
+  reconcileFromTime();
+  render();
+
+  // Main loop
+  setInterval(() => {
+    tick('lily','Lily');
+    tick('dexter','Dexter');
+    render();
+  }, 250);
+})();
+</script>
+</body>
+</html>
+
